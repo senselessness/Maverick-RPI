@@ -14,7 +14,6 @@ class Recipe:
 	#May need to be recalibrated based on enviroment or solution
 	P_pump_tune = 0,
 	D_pump_ms = 0,
-	Total_Product = 0,
 	):
 		self.SystemNumber=SystemNumber
 		self.P_pump_ml = P_pump_ml
@@ -80,7 +79,7 @@ def singleLoad(Recipe_Number):
 	except:
 		print(f"Recipe: {Recipe_Number} does not exist") 
 		
-#writes new modified recipe to database	
+#writes new modified recipe value to database	
 def singleWrite(Recipe_Number, key, value):
 	try:
 		with open(JsonFile,"r") as json_file:

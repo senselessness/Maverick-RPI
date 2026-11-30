@@ -4,18 +4,13 @@ import time
 import math
 from decimal import Decimal
 
-#10/31/2026
-#Add save page navigation buttons
-#Add parameter configuration button
-#Global deligation only important if modifying the value. Not required for reading
-
 #Command Code - Determines Action
 overall_value=0
 current_command=0
 #999 - Landing Page
 # 0 - Main Menu
-# 1 - Dispense
-# 2 - Recipe Select Page
+# 1 - Recipe Select For Loading
+# 2 - Recipe Select Page For Saving
 # 3 - Settings Page
 # 4 - Parameter Adjustment Page. Select Incrament to adjust by
 # 5 - Parameter Adjustment Value Change
@@ -27,8 +22,10 @@ main_menu={}
 #999 - Landing Page
 # 0 - Dispense
 # 1 - Recipe Select Page
-# 2 - Recipe Select First
-# 3 - Not a menu option - Settings page
+# 2 - Edit/Recipe Select First
+# 3 - Prime
+# 4 - Tune
+# 5 - Shutdown
 
 #Recipe Parameters
 #5 Recipes plus 1 extra for the done page. 0 Recipe is current recipe
@@ -36,7 +33,7 @@ Recipe_uppper_limit = 6
 #3 Setting options plus 1 extra for the done/go back page
 Settings_upper_limit = 3
 #Main Menu Upper Limit
-Main_upper_limit = 3
+Main_upper_limit = 5
 
 #Dynamically alter upper limit and lower limit based on recipe settings
 # 1 Peristaltic Pump ml 000.00
@@ -55,6 +52,7 @@ Increment_lower_limit = 0
 
 #Temporary value for parameter change
 temp_value = 0
+edit_variable = False
 
 main_menu[999] = {
 	"Title0": "Welcome Mavrik!",
@@ -67,7 +65,7 @@ main_menu[999] = {
 main_menu[0] = {
 	"Title": "Dispense",
 	#If associated with navigation. Command tells it what to do
-	"Command": 1
+	"Command": 0
 	}
 		
 main_menu[1] = {
@@ -80,6 +78,16 @@ main_menu[2] = {
 	"Title": "Settings",
 	#Open Settings Navigation Menu
 	"Command": 2
+	}
+	
+main_menu[3] = {
+	"Title": "Prime",
+	"Command": 0
+	}
+	
+main_menu[4] = {
+	"Title": "Tune",
+	"Command": 0
 	}
 
 main_menu[Main_upper_limit] = {
@@ -132,12 +140,12 @@ settings_menu[Settings_upper_limit] = {
 save_value = 0
 save_menu={}
 
-settings_menu[0] = {
+save_menu[0] = {
 	"Title": "Save",
 	"Command" : 3
 	}
 
-settings_menu[1] = {
+save_menu[1] = {
 	"Title": "Cancel",
 	"Command" : 3
 	}
@@ -147,6 +155,7 @@ increment_value = 0
 #Modified value
 parameter_value = 0
 
+#modify to accomadate for new main settings 11/29/2026
 def navigation_select():
 	#Declare modified global parameters
 
@@ -154,12 +163,17 @@ def navigation_select():
 	global parameter_value
 	global Increment_lower_limit
 	global Increment_upper_limit
+	global temp_value
+	global edit_variable
+	
+	#reset value if unassigned
+	#Controls the location of new menu
+	menu_number=0
 	
 	match current_command:
 		case 0:
 			match main_value:
 				case 0:
-					current_command = 0
 					return(Dispensing())
 				#Recipe Selection For Loading
 				case 1:
@@ -167,6 +181,12 @@ def navigation_select():
 				#Recipe Selection Settings
 				case 2:
 						current_command = 2
+				#Prime System - Dispense For Large Period of time
+				case 3:
+					return(System_Prime())	
+				#Tune System Dispense for set pulse of time
+				case 4:
+					return(System_Tune())	
 				case Main_upper_limit:
 					return(System_Shutdown())
 				case 999:
@@ -174,9 +194,10 @@ def navigation_select():
 		#Load the value of the recipe to the main program
 		case 1:
 			if recipe_value == Recipe_uppper_limit:
-				current_command = 0
+				print("No new recipe selected")
 			else:
-				return(LoadingSetttings(recipe_value))
+				LoadingSetttings(recipe_value)				
+			current_command = 0
 		#Select Recipe to be edited
 		case 2:
 			if recipe_value == Recipe_uppper_limit:
@@ -199,6 +220,7 @@ def navigation_select():
 					Increment_lower_limit = -1
 				parameter_value = Increment_upper_limit
 				current_command = 4
+				edit_variable = True
 		#Change parameter values up or down by incraments
 		case 4:
 			if Increment_lower_limit == increment_value:
@@ -213,22 +235,39 @@ def navigation_select():
 			current_command = 4
 			#Reset increment adjusted by
 			parameter_value = 0
+			#Return to previous location
+			menu_number = increment_value
 		#Confirm Parameter Changes Save/Cancel
 		case 6:
 			#Save Recipe
 			if save_value == 0:
 				SaveRecipe()
-			#Return to main menu
-			command_value = 0
+			#Return to parameter screen
+			menu_number = settings_value
+			edit_variable = False
+			temp_value = 0
+			command_value = 3
+
+#Sets menu parameters	
+	if current_command == 0:
+		nav_menu = main_menu
+	elif current_command == 3:
+		nav_menu = settings_menu
+	elif current_command == 6:
+		nav_menu = save_menu
 			
 	if current_command == 0 or current_command == 3 or current_command == 6:
-		scroll_disp(nav_menu, 0)
+		scroll_disp(nav_menu, menu_number)
 	elif current_command == 1 or current_command == 2:
 		recipe_disp(0)
 	elif current_command == 4:
-		ValueDisplay()
-		InitialZeros():
-		ValueIncrement(0)
+		##Create new global property that determines whether to execute ValueDisplay, InitialZeros, and Value Increment Again
+		if edit_variable == False:
+			ValueDisplay()
+			InitialZeros()
+			ValueIncrement(0)
+		elif edit_variable == True:
+			print("Back to Editing Variable")
 	elif current_command == 5:
 		ValueChange(True, menu_number)
 		print("current command error")
@@ -281,6 +320,7 @@ def navigation_up():
 				save_value -= 1
 			else:
 				save_value = 0
+			nav_menu = save_menu
 			menu_number = save_value
 
 #Execute associated function			
@@ -291,10 +331,11 @@ def navigation_up():
 	elif current_command == 4:
 		ValueIncrement(menu_number)
 	elif current_command == 5:
-		ValueChange(True, menu_number)
+		#Does not need to execute here. Occurs in Up/Down
+		#ValueChange(True, menu_number)
+		print("Value Changed")
 	else:
 		print("current command error")
-
 			
 def navigation_down():
 	#Declare modified global parameters
@@ -349,6 +390,7 @@ def navigation_down():
 				save_value -=1
 			else:
 				save_value = 1
+			nav_menu = save_menu
 			menu_number = save_value
 	
 	if current_command == 0 or current_command == 3 or current_command == 6:
@@ -362,7 +404,15 @@ def navigation_down():
 	else:
 		print("current command error")
 
-
+#After command is executed and return occurs, menu will not refresh.
+#This command will refresh the menu
+#Commands include Dispensing, Tune, Prime, and Shutdown - All 0 Case Actions
+def menu_refresh():									
+	if current_command == 0:
+		scroll_disp(main_menu, menu_value)
+	else:
+		print("Executed menu refresh incorrectly")
+		
 def initial_disp():	
 	x=1
 	for y in range(3):
@@ -412,18 +462,56 @@ def recipe_disp(number):
 		LCD.writewordswithnav(x, i, words1, True)
 		LCD.writewordswithnav(x, i+1, words2, True)
 
-#In Collaboration With Main Menu Navigation 10/25/2026
-def LoadingSetttings(Recipe_Number):
+#Load settings to main program
+#Return loaded
+def LoadingSetttings(Number):
+	#Recipe to load into current recipe (0) position
+	#recipe_value
+	#Loads the selected recipe
+	LoadedRecipe=Rec.singleLoad(Number)
+	
+	#Set Recipe to Current
+	LoadedRecipe.SystemNumber = "0"
+	
+	#Write Recipe to Current Location defined by system number
+	Rec.recipeWrite(LoadedRecipe)
+	
+	words =[]
+	words.append("Loaded")
+	words.append(f"{LoadedRecipe.P_pump_ml}ml")
+	words.append(f"{LoadedRecipe.P_pump_tune}ml/p")
+	words.append(f"{LoadedRecipe.D_pump_ms}ms")
+	
+	#Display all neccessary strings
+	for i in range(0,4)
+		LCD.writewords(i,0, words[i], True)
+		
+	time.sleep(2)
 	print("Loaded Recipe")
+	
 
-#Add the opption to save/cancel	
-def ConfigureSettings(Recipe_Number,Value):
-	print("Configure Settings")
-
-#Return value to main program to know it is time to dispense	
+#Return values to main program to know it is time to dispense
+#Return command to dispense and recipe parameters	
 def Dispensing():
+	
+	#Load Despense Recipe - Recipe 0/Current
+	Dispense_Recipe=Rec.singleLoad(0)
+	
+	#Lets main program know to start dispense process
+	StrCommand = "Dispense"
+		
+	words1 = f"Peristaltic : {LoadedRecipe.P_pump_ml}ml"
+	words2 = f"Diaphragm : {LoadedRecipe.D_pump_ms}ms"
+	LCD.clear()
+	LCD.writewords(0,0,"Dispensing", False)
+	LCD.writewords(1,0, words1, False)
+	LCD.writewords(2,0, words2, False)
+	#No sleep function - Do not delay dispense
+	
 	print("Dispensing")
+	return StrCommand, Dispense_Recipe
 
+#Display Selected Recipe Parameter On Top Rung
 def ValueDisplay():
 	rnum = recipe_value
 	snum = settings_value
@@ -532,13 +620,85 @@ def ValueChange(polarity, pnum):
 	
 	words += "Done"
 	LCD.writewordswithnav(0, 2, words, False)
-	
+
+#Save a single edited parameter per time	
 def SaveRecipe():
+	#Selected Recipe Parameter:
+	#recipe_value
+	
+	#Seleceted Setting Parameter:
+	#settings_value
+	#0 - P_pump_ml
+	#1 - P_pump_tune
+	#2 - D_pump_ms
+	
+	#Current value to save:
+	#temp_value
+	
+	#Determine the key of the save value
+	if settings_value == 0:
+		key = "P_pump_ml"
+		words2 = "Peristaltic ml"
+	elif settings_value == 1:
+		key = "P_pump_tune"
+		words2 = "Peristaltic p/ml"
+	elif settings_value == 2:
+		key = "D_pump_ms"
+		words2 = "Diaphragm ms"
+	else:
+		print(f"Failure to determine key: {settings_value}")
+		
+	#Write temporary value to single parameter	
+	try:
+		#Write to naivgation
+		words1 = "Recipe Number: " + recipe_value
+		words2 += " : " + temp_value
+		LCD.clear()
+		LCD.writewords(0,0,"Saved", False)
+		LCD.writewords(1,0, words1, False)
+		LCD.writewords(2,0, words2, False)
+		Rec.singleWrite(recipe_value,key,temp_value)
+		time.sleep(2)
+	except:
+		 print(f"Single write failure: Rec {recipe_value} Key {key} Value {temp_value}")
 	print("Save New Parameter")
 
+#Turn Off LCD
+#Command Main Program to Turn Off
 def System_Shutdown():
+	LCD.clear()
+	LCD.writewords(0,0, "System Shutdown")
+	LCD.writewords(1,0, "Wait For 1min")
+	LCD.writewords(2,0, "Before Power Off")
+	time.sleep(5)
+	LCD.LCDoff()
+	StrCommand = "Shutdown"
 	print("Shutting Down")
-	
+	return StrCommand
+
+#Send Command to main to prime system
+def System_Prime():
+	P_Parameters = [50, 5000]
+	LCD.clear()
+	LCD.writewords(0,0,"Priming", False)
+	LCD.writewords(1,0, f"Peristalstic {P_Parameters[0]} Revs", False)
+	LCD.writewords(2,0, f"Diaphragm {P_Parameters[1]/1000} Seconds", False)
+	StrCommand = "Prime"
+	print("System Priming")
+	return StrCommand, P_Parameters
+
+#Send Command to main to Tune System
+def System_Tune():
+	Revs = 10
+	LCD.clear()
+	LCD.writewords(0,0,"Tuning", False)
+	LCD.writewords(1,0, "Peristalstic", False)
+	LCD.writewords(2,0, f"{Revs} Revolutions", False)
+	StrCommand = "Tune"
+	StrCommand = "Tune"
+	print("System_Tuning")
+	return StrCommand, Revs
+
 try:
 	initial_disp()
 except:

@@ -77,8 +77,8 @@ def motor_run(ModID):
     registeraddress=int("37",16)
     ModID.device.write_register(registeraddress,2,0,6)
     
-def motor_calibrate(ModID):
-    motor_target(First_Pump, 8000)
+#def motor_calibrate(ModID):
+    #motor_target(First_Pump, 8000)
     #user_yn=input("Was liquid dispensed the entire time? \n y/n:")
     #if user_yn=="y":
     #    ml_total=float(input("How many ml:"))
@@ -94,10 +94,10 @@ def motor_calibrate(ModID):
 def mod_command(ModID,Hex_register):
 
     register_address=int(Hex_register,16)
-try:
-    parameter_setup(First_Pump)
-    motor_target_ml(First_Pump, 21)
+#try:
+    #parameter_setup(First_Pump)
+    #motor_target_ml(First_Pump, 21)
     #motor_calibrate(First_Pump)
 
-except Exception as e:
-    print(e)
+#except Exception as e:
+    #print(e)
